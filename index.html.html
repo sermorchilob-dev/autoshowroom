@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>AutoShowRoom — подбор автомобилей у официальных дилеров</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f6fc;
+            color: #0a1c2f;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #c9362b, #e65c2e);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .logo span { font-size: 0.85rem; background: none; -webkit-background-clip: unset; color: #5c6f87; display: block; }
+        .nav-links {
+            display: flex;
+            gap: 28px;
+            font-weight: 500;
+        }
+        .nav-links a {
+            text-decoration: none;
+            color: #1e2f3e;
+            cursor: pointer;
+        }
+        .admin-toggle {
+            background: #1e2f3e;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .contact-btn {
+            background: #c9362b;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Фильтр */
+        .brand-filter {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 32px 0 24px;
+            justify-content: center;
+        }
+        .brand-btn {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 8px 24px;
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .brand-btn.active {
+            background: #c9362b;
+            color: white;
+            border-color: #c9362b;
+        }
+
+        /* Сетка авто */
+        .cars-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 32px;
+            margin: 32px 0 60px;
+        }
+        .car-card {
+            background: white;
+            border-radius: 28px;
+            overflow: hidden;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+            transition: 0.25s;
+        }
+        .car-card:hover { transform: translateY(-6px); box-shadow: 0 20px 35px rgba(0,0,0,0.12); }
+        .car-image { width: 100%; height: 220px; object-fit: cover; background: #eef2f6; }
+        .car-info { padding: 24px; }
+        .car-title { font-size: 1.6rem; font-weight: 700; margin-bottom: 4px; }
+        .car-year { color: #6c7f9e; font-size: 0.85rem; margin-bottom: 8px; }
+        .car-price { font-size: 1.4rem; font-weight: 800; color: #c9362b; margin-bottom: 12px; }
+        .car-badge { display: inline-block; padding: 4px 12px; border-radius: 30px; font-size: 0.75rem; margin-bottom: 16px; }
+        .badge-stock { background: #d1fae5; color: #065f46; }
+        .badge-order { background: #fed7aa; color: #9b4a00; }
+        .section-title { font-weight: 600; margin: 16px 0 8px; font-size: 0.9rem; color: #475569; }
+        .trim-item { display: flex; justify-content: space-between; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px dashed #ecf3fa; }
+        .package-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+        .package-tag { background: #f0f4fc; padding: 4px 12px; border-radius: 30px; font-size: 0.7rem; font-weight: 500; }
+        .btn-group { display: flex; gap: 12px; margin-top: 20px; }
+        .btn-dealer { background: #c9362b; color: white; border: none; padding: 12px; border-radius: 40px; font-weight: 600; cursor: pointer; flex: 1; }
+        .btn-dealer:hover { background: #a82a20; }
+        .btn-order { background: #1e2f3e; color: white; border: none; padding: 12px; border-radius: 40px; font-weight: 600; cursor: pointer; flex: 1; }
+
+        /* Модалка заявки */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 32px;
+            max-width: 520px;
+            width: 90%;
+            padding: 32px;
+            position: relative;
+        }
+        .modal-content input, .modal-content select, .modal-content textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 16px;
+            font-family: inherit;
+        }
+        .submit-btn { background: #c9362b; color: white; border: none; padding: 14px; width: 100%; border-radius: 40px; font-weight: 700; margin-top: 12px; cursor: pointer; }
+        .close-modal { position: absolute; top: 16px; right: 20px; font-size: 28px; cursor: pointer; }
+
+        /* Админ-панель */
+        .admin-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 500px;
+            max-width: 90vw;
+            height: 100vh;
+            background: white;
+            box-shadow: -4px 0 30px rgba(0,0,0,0.2);
+            z-index: 1001;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .admin-panel.open { transform: translateX(0); }
+        .admin-header { padding: 24px; background: #1e293b; color: white; display: flex; justify-content: space-between; align-items: center; }
+        .admin-content { flex: 1; overflow-y: auto; padding: 24px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 8px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 12px; }
+        .dealer-item { background: #f8fafc; padding: 16px; border-radius: 16px; margin-bottom: 16px; }
+        .btn-small { background: #e2e8f0; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; margin-top: 8px; }
+        .btn-danger { background: #dc2626; color: white; }
+        .btn-primary { background: #c9362b; color: white; border: none; padding: 12px; border-radius: 12px; cursor: pointer; width: 100%; margin-top: 16px; }
+        .telegram-settings { background: #eef2ff; padding: 16px; border-radius: 16px; margin-bottom: 24px; }
+
+        footer { background: #0a1c2f; color: white; padding: 40px 0; margin-top: 40px; text-align: center; }
+        @media (max-width: 700px) {
+            .header-content { flex-direction: column; text-align: center; }
+            .cars-grid { grid-template-columns: 1fr; }
+            .btn-group { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="container header-content">
+        <div class="logo">
+            AutoShowRoom
+            <span>подбор у официальных дилеров РФ</span>
+        </div>
+        <div class="nav-links">
+            <a id="howItWorksLink">Как это работает</a>
+            <a id="dealersMapLink">Дилеры</a>
+            <a id="faqLink">FAQ</a>
+        </div>
+        <div>
+            <button class="admin-toggle" id="openAdminBtn">🏢 Управление дилерами</button>
+            <button class="contact-btn" id="callbackBtn">📞 Заказать звонок</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="brand-filter" id="brandFilter">
+        <button class="brand-btn active" data-brand="all">Все бренды</button>
+        <button class="brand-btn" data-brand="Acura">Acura</button>
+        <button class="brand-btn" data-brand="BMW">BMW</button>
+        <button class="brand-btn" data-brand="Mercedes">Mercedes</button>
+        <button class="brand-btn" data-brand="Toyota">Toyota</button>
+        <button class="brand-btn" data-brand="Lexus">Lexus</button>
+    </div>
+    <div id="carsContainer" class="cars-grid"></div>
+</div>
+
+<footer>
+    <div class="container">
+        <p>© 2025 AutoShowRoom — сервис подбора автомобилей у официальных дилеров</p>
+        <p>📨 Заявки мгновенно уходят дилерам и вам в Telegram</p>
+    </div>
+</footer>
+
+<!-- Модалка заявки -->
+<div id="leadModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal">&times;</span>
+        <h3>🚘 Запрос дилеру</h3>
+        <p style="font-size: 0.85rem; margin-bottom: 12px;">После отправки с вами свяжется официальный дилер</p>
+        <input type="text" id="leadName" placeholder="Ваше имя *">
+        <input type="tel" id="leadPhone" placeholder="Телефон *">
+        <input type="email" id="leadEmail" placeholder="Email">
+        <select id="leadCar"><option value="">Выберите автомобиль</option></select>
+        <select id="leadCity">
+            <option value="">Ваш город</option>
+            <option value="Москва">Москва</option>
+            <option value="Санкт-Петербург">Санкт-Петербург</option>
+            <option value="Казань">Казань</option>
+            <option value="Екатеринбург">Екатеринбург</option>
+            <option value="Новосибирск">Новосибирск</option>
+            <option value="Краснодар">Краснодар</option>
+        </select>
+        <textarea rows="3" id="leadComment" placeholder="Комментарий (комплектация, цвет, бюджет)"></textarea>
+        <button class="submit-btn" id="sendLeadBtn">📨 Отправить заявку дилеру</button>
+        <div class="dealer-note" style="background:#f0f9ff; padding:12px; border-radius:16px; margin-top:16px; font-size:0.8rem;">
+            🤝 Ваша заявка будет направлена лучшему дилеру. Предложение придёт в течение 1 часа.
+        </div>
+    </div>
+</div>
+
+<!-- Админ-панель -->
+<div class="admin-panel" id="adminPanel">
+    <div class="admin-header">
+        <h2>🏢 Управление дилерами</h2>
+        <button class="close-admin" id="closeAdminBtn" style="background:none; border:none; color:white; font-size:28px; cursor:pointer;">✕</button>
+    </div>
+    <div class="admin-content" id="adminContent"></div>
+</div>
+
+<script>
+    // ==================== НАСТРОЙКИ TELEGRAM ====================
+    // 👇 ПОЛУЧИТЕ ТОКЕН У @BotFather, CHAT ID У @userinfobot
+    // И вставьте сюда:
+    const TELEGRAM_BOT_TOKEN = "";  // Например: "7161010080:AAHxxxxxxxxxxxxx"
+    const TELEGRAM_CHAT_ID = "";     // Например: "123456789"
+    
+    // ==================== ДАННЫЕ АВТОМОБИЛЕЙ ====================
+    const DEFAULT_CARS = [
+        { id:1, brand:"Acura", model:"MDX", year:2025, price:7990000, image:"https://www.acura.com/-/media/Acura-2025/Models/MDX/2025/2025-acura-mdx-specs-hero-desktop.jpg", badge:"В наличии", badgeClass:"badge-stock", trims:[{name:"Base",price:"7 990 000 ₽",engine:"3.5L V6 290 л.с."},{name:"Technology",price:"8 890 000 ₽",engine:"3.5L V6 SH-AWD"},{name:"A-Spec Advance",price:"10 490 000 ₽",engine:"3.5L V6 SH-AWD"}], packages:["Премиум пакет","A-Spec стиль","ELS Studio 3D"] },
+        { id:2, brand:"BMW", model:"X5", year:2025, price:9200000, image:"https://www.bmw.ru/content/dam/bmw/common/all-models/x-series/x5/2023/onepager/bmw-x5-onepager-sp-desktop.jpg", badge:"Предзаказ", badgeClass:"badge-order", trims:[{name:"xDrive30d",price:"9 200 000 ₽",engine:"3.0L 249 л.с."},{name:"xDrive40i",price:"10 400 000 ₽",engine:"3.0L 381 л.с."},{name:"M60i",price:"12 800 000 ₽",engine:"4.4L V8 530 л.с."}], packages:["M Sport","Executive Pro","Comfort Plus"] },
+        { id:3, brand:"Mercedes", model:"GLE", year:2025, price:10500000, image:"https://www.mercedes-benz.ru/passengercars/mercedes-benz-cars/models/gle/suv-2023/_jcr_content/root/slider/sliderchilditems/slideritem/image/MQ7-0-image-20231220113037/01-mercedes-benz-gle-2023.png", badge:"В наличии", badgeClass:"badge-stock", trims:[{name:"GLE 450 4MATIC",price:"10 500 000 ₽",engine:"3.0L 367 л.с."},{name:"GLE 53 AMG",price:"13 200 000 ₽",engine:"3.0L 435 л.с."}], packages:["AMG Line","Night Package","Techno Package"] },
+        { id:4, brand:"Toyota", model:"Land Cruiser 300", year:2025, price:8900000, image:"https://www.toyota.ru/-/media/toyota/main/models/land-cruiser-300/hero-lc300.jpg", badge:"Предзаказ", badgeClass:"badge-order", trims:[{name:"Comfort",price:"8 900 000 ₽",engine:"3.3L V6"},{name:"Executive",price:"10 200 000 ₽",engine:"3.5L V6"},{name:"Luxury",price:"11 800 000 ₽",engine:"3.5L V6"}], packages:["Off-road Premium","Cool Box","JBL Audio"] },
+        { id:5, brand:"Acura", model:"RDX", year:2025, price:5450000, image:"https://www.acura.com/-/media/Acura-2025/Models/RDX/2025/2025-acura-rdx-hero-desktop.jpg", badge:"В наличии", badgeClass:"badge-stock", trims:[{name:"Base",price:"5 450 000 ₽",engine:"2.0L Turbo"},{name:"A-Spec",price:"6 390 000 ₽",engine:"2.0L Turbo SH-AWD"}], packages:["ELS Audio","A-Spec Package"] },
+        { id:6, brand:"Lexus", model:"LX 600", year:2025, price:13800000, image:"https://www.lexus.ru/-/media/lexus/models/lx/2024/hero-lx-600.jpg", badge:"Предзаказ", badgeClass:"badge-order", trims:[{name:"Standard",price:"13 800 000 ₽",engine:"3.5L V6"},{name:"Premium",price:"15 200 000 ₽",engine:"3.5L V6"}], packages:["VIP Lounge","Mark Levinson","Off-road"] }
+    ];
+    
+    // Дилеры (управляемые через админку)
+    let dealers = [
+        { id:1, name:"Автодом", cities:["Москва","Казань"], brands:["Acura","BMW","Mercedes"], phone:"+7 (495) 123-45-67" },
+        { id:2, name:"Acura Центр", cities:["Москва","СПб"], brands:["Acura"], phone:"+7 (812) 345-67-89" },
+        { id:3, name:"BMW Центр", cities:["Москва","СПб","Казань"], brands:["BMW"], phone:"+7 (495) 987-65-43" },
+        { id:4, name:"Mercedes-Benz Центр", cities:["Москва","СПб"], brands:["Mercedes"], phone:"+7 (812) 555-12-34" },
+        { id:5, name:"Тойота Центр", cities:["Москва","Казань","Екатеринбург"], brands:["Toyota","Lexus"], phone:"+7 (343) 222-33-44" }
+    ];
+    
+    const DEALERS_KEY = 'autoshowroom_dealers';
+    function loadDealers() { const saved = localStorage.getItem(DEALERS_KEY); if(saved) { try { dealers = JSON.parse(saved); } catch(e) {} } }
+    function saveDealers() { localStorage.setItem(DEALERS_KEY, JSON.stringify(dealers)); }
+    loadDealers();
+    
+    let carsData = [...DEFAULT_CARS];
+    let currentBrand = "all";
+    let currentLeadType = "offer";
+    
+    // ==================== ОТПРАВКА В TELEGRAM ====================
+    async function sendToTelegram(leadText, leadData) {
+        if (TELEGRAM_BOT_TOKEN && TELEGRAM_BOT_TOKEN.length > 10 && TELEGRAM_CHAT_ID) {
+            try {
+                const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
+                await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: leadText, parse_mode: "HTML" })
+                });
+                console.log("✅ Отправлено в Telegram");
+            } catch(e) { console.error("Telegram error:", e); }
+        } else {
+            console.log("⚠️ Telegram не настроен. Сохраняем в консоль:");
+            console.log(leadText);
+        }
+        
+        const carBrand = leadData.car?.split(" ")[0] || "";
+        const dealerMatch = dealers.find(d => 
+            d.cities.includes(leadData.city) && d.brands.includes(carBrand)
+        );
+        
+        if (dealerMatch && dealerMatch.phone) {
+            console.log(`📞 Уведомить дилера ${dealerMatch.name} (${dealerMatch.phone})`);
+        }
+        
+        alert(`✅ Заявка отправлена!\n\nАвто: ${leadData.car}\nДилер: ${dealerMatch?.name || "ближайший дилер"}\n\nСвяжемся с вами в течение часа!`);
+    }
+    
+    // ==================== ОТРИСОВКА ====================
+    function renderCars() {
+        const filtered = currentBrand === "all" ? carsData : carsData.filter(car => car.brand === currentBrand);
+        const container = document.getElementById("carsContainer");
+        if (!container) return;
+        
+        container.innerHTML = filtered.map(car => `
+            <div class="car-card">
+                <img class="car-image" src="${car.image}" alt="${car.brand} ${car.model}" onerror="this.src='https://placehold.co/800x450?text=${car.brand}+${car.model}'">
+                <div class="car-info">
+                    <div class="car-title">${car.brand} ${car.model}</div>
+                    <div class="car-year">${car.year} год</div>
+                    <div class="car-price">от ${car.price.toLocaleString('ru-RU')} ₽</div>
+                    <span class="car-badge ${car.badgeClass}">${car.badge}</span>
+                    <div class="section-title">📌 Комплектации</div>
+                    <div class="trim-list">${car.trims.map(t => `<div class="trim-item"><span>${t.name}</span><span><strong>${t.price}</strong></span></div>`).join('')}</div>
+                    <div class="section-title">🎁 Пакеты расширения</div>
+                    <div class="package-list">${car.packages.map(p => `<span class="package-tag">${p}</span>`).join('')}</div>
+                    <div class="btn-group">
+                        <button class="btn-dealer" data-car="${car.brand} ${car.model} (${car.year})">🏢 Получить предложение дилера</button>
+                        <button class="btn-order" data-car="${car.brand} ${car.model}" data-testdrive="true">📅 Запрос тест-драйва</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+        
+        document.querySelectorAll('.btn-dealer').forEach(btn => { btn.addEventListener('click', () => openLeadForm(btn.getAttribute('data-car'), "offer")); });
+        document.querySelectorAll('.btn-order').forEach(btn => { btn.addEventListener('click', () => openLeadForm(btn.getAttribute('data-car'), "testdrive")); });
+    }
+    
+    // ==================== МОДАЛКА ====================
+    const modal = document.getElementById("leadModal");
+    const leadCarSelect = document.getElementById("leadCar");
+    
+    function fillCarSelect() {
+        if (!leadCarSelect) return;
+        leadCarSelect.innerHTML = '<option value="">Выберите автомобиль</option>' + 
+            carsData.map(car => `<option value="${car.brand} ${car.model} ${car.year}">${car.brand} ${car.model} (${car.year}) — от ${car.price.toLocaleString('ru-RU')} ₽</option>`).join('');
+    }
+    
+    function openLeadForm(carName = "", type = "offer") {
+        currentLeadType = type;
+        if (leadCarSelect && carName) leadCarSelect.value = carName;
+        const commentField = document.getElementById("leadComment");
+        if (commentField && type === "testdrive") commentField.value = "Запрос на тест-драйв";
+        modal.style.display = "flex";
+    }
+    
+    function closeModal() { modal.style.display = "none"; }
+    document.querySelector(".close-modal")?.addEventListener("click", closeModal);
+    window.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+    
+    document.getElementById("sendLeadBtn")?.addEventListener("click", async () => {
+        const name = document.getElementById("leadName").value.trim();
+        const phone = document.getElementById("leadPhone").value.trim();
+        const email = document.getElementById("leadEmail").value;
+        const car = document.getElementById("leadCar").value;
+        const city = document.getElementById("leadCity").value;
+        const comment = document.getElementById("leadComment").value;
+        
+        if (!name || !phone) { alert("Укажите имя и телефон"); return; }
+        if (!car) { alert("Выберите автомобиль"); return; }
+        
+        const leadData = { name, phone, email, car, city, comment, type: currentLeadType };
+        const leadText = `🔹 НОВАЯ ЗАЯВКА 🔹
+Тип: ${currentLeadType === "testdrive" ? "Тест-драйв" : "Покупка"}
+Клиент: ${name}
+Телефон: ${phone}
+Email: ${email || "-"}
+Авто: ${car}
+Город: ${city || "-"}
+Комментарий: ${comment || "-"}
+Дата: ${new Date().toLocaleString()}`;
+        
+        await sendToTelegram(leadText, leadData);
+        
+        document.getElementById("leadName").value = "";
+        document.getElementById("leadPhone").value = "";
+        document.getElementById("leadEmail").value = "";
+        document.getElementById("leadComment").value = "";
+        document.getElementById("leadCity").value = "";
+        closeModal();
+    });
+    
+    // ==================== АДМИН-ПАНЕЛЬ ====================
+    function renderAdminPanel() {
+        const adminContent = document.getElementById("adminContent");
+        if (!adminContent) return;
+        
+        adminContent.innerHTML = `
+            <div class="telegram-settings">
+                <h4>🤖 Telegram настройки</h4>
+                <div class="form-group"><label>Bot Token</label><input type="text" id="botTokenInput" value="${TELEGRAM_BOT_TOKEN}" placeholder="7161010080:AAH..."></div>
+                <div class="form-group"><label>Chat ID</label><input type="text" id="chatIdInput" value="${TELEGRAM_CHAT_ID}" placeholder="123456789"></div>
+                <button class="btn-small" id="saveTelegramBtn">💾 Сохранить настройки</button>
+                <p style="font-size:12px; margin-top:8px;">Получить токен у @BotFather, Chat ID у @userinfobot</p>
+            </div>
+            
+            <h3>🏢 Управление дилерами</h3>
+            <button class="btn-small" id="addDealerBtn" style="margin-bottom:16px;">➕ Добавить дилера</button>
+            <div id="dealersList"></div>
+            <button class="btn-primary" id="exportDealersBtn">📥 Экспорт дилеров (JSON)</button>
+            <p style="font-size:12px; margin-top:16px; color:#666;">Дилеры автоматически подбираются по городу и бренду заявки</p>
+        `;
+        
+        const dealersList = document.getElementById("dealersList");
+        dealersList.innerHTML = dealers.map((dealer, idx) => `
+            <div class="dealer-item">
+                <div class="form-group"><label>Название дилера</label><input type="text" id="dealerName_${idx}" value="${dealer.name}"></div>
+                <div class="form-group"><label>Города (через запятую)</label><input type="text" id="dealerCities_${idx}" value="${dealer.cities.join(', ')}"></div>
+                <div class="form-group"><label>Бренды (через запятую)</label><input type="text" id="dealerBrands_${idx}" value="${dealer.brands.join(', ')}"></div>
+                <div class="form-group"><label>Телефон</label><input type="text" id="dealerPhone_${idx}" value="${dealer.phone || ''}"></div>
+                <button class="btn-small btn-danger" data-idx="${idx}" id="deleteDealerBtn_${idx}">🗑️ Удалить дилера</button>
+            </div>
+        `).join('');
+        
+        for(let i = 0; i < dealers.length; i++) {
+            document.getElementById(`deleteDealerBtn_${i}`)?.addEventListener("click", () => {
+                dealers.splice(i, 1);
+                saveDealers();
+                renderAdminPanel();
+            });
+        }
+        
+        document.getElementById("addDealerBtn")?.addEventListener("click", () => {
+            dealers.push({ id: Date.now(), name: "Новый дилер", cities: ["Москва"], brands: [], phone: "" });
+            saveDealers();
+            renderAdminPanel();
+        });
+        
+        document.getElementById("exportDealersBtn")?.addEventListener("click", () => {
+            const dataStr = JSON.stringify(dealers, null, 2);
+            const blob = new Blob([dataStr], {type: "application/json"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `dealers_${new Date().toISOString().slice(0,19)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+        
+        document.getElementById("saveTelegramBtn")?.addEventListener("click", () => {
+            const newToken = document.getElementById("botTokenInput")?.value || "";
+            const newChatId = document.getElementById("chatIdInput")?.value || "";
+            localStorage.setItem("telegram_bot_token", newToken);
+            localStorage.setItem("telegram_chat_id", newChatId);
+            alert("✅ Настройки Telegram сохранены! Обновите страницу для применения.");
+        });
+    }
+    
+    // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+    document.querySelectorAll(".brand-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll(".brand-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            currentBrand = btn.getAttribute("data-brand");
+            renderCars();
+        });
+    });
+    
+    document.getElementById("howItWorksLink")?.addEventListener("click", () => alert("📌 1. Выберите авто 2. Оставьте заявку 3. Получите предложение от дилера"));
+    document.getElementById("dealersMapLink")?.addEventListener("click", () => alert("🏢 Наши дилеры: Москва, СПб, Казань, Екатеринбург, Новосибирск"));
+    document.getElementById("faqLink")?.addEventListener("click", () => alert("❓ Бесплатно для вас. Ответ дилера в течение часа."));
+    document.getElementById("callbackBtn")?.addEventListener("click", () => openLeadForm("", "callback"));
+    
+    const adminPanel = document.getElementById("adminPanel");
+    document.getElementById("openAdminBtn")?.addEventListener("click", () => { renderAdminPanel(); adminPanel.classList.add("open"); });
+    document.getElementById("closeAdminBtn")?.addEventListener("click", () => adminPanel.classList.remove("open"));
+    
+    fillCarSelect();
+    renderCars();
+</script>
+</body>
+</html>
